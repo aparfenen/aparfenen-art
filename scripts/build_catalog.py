@@ -81,12 +81,33 @@ def picture(r,box):
  c.drawImage(ImageReader(buf),x+(bw-dw)/2,y+(bh-dh)/2,dw,dh)
  sizes.append(min(im.width/dw,im.height/dh)*72)
 
-cover=next(r for r in rows if r['title']=='A Branch')
+def picture_paths(paths,box):
+ x,y,bw,bh=box
+ gap=8
+ cols=3; rows=3
+ tw=(bw-gap)/cols; th=(bh-gap)/rows
+ for i,p in enumerate(paths):
+  with Image.open(p) as raw: im=ImageOps.exif_transpose(raw).convert('RGB')
+  scale=min(tw/im.width,th/im.height); dw,dh=im.width*scale,im.height*scale
+  im.thumbnail((1500,1500),Image.Resampling.LANCZOS)
+  buf=io.BytesIO(); im.save(buf,'JPEG',quality=82,subsampling=2,optimize=True); buf.seek(0)
+  col=i%cols; row=i//cols
+  xx=x+col*(tw+gap)+(tw-dw)/2; yy=y+(rows-1-row)*(th+gap)+(th-dh)/2
+  c.drawImage(ImageReader(buf),xx,yy,dw,dh)
+
+featured_titles=['Swirling Bloom','Mediator','Pale and Unfinished Morning',
+                 'Lavender’s Private Sunrise','Her Majesty Refuses to Be a Metaphor',
+                 'Landscape Seen Through a Sleeping Flower','Autopsy',
+                 'A Flower That Forgot It Was a Flower','Valley of Returning Light']
+featured_source=ROOT/'backups/0 - main/gallery_metadata.csv'
+featured_pool=list(csv.DictReader(featured_source.open())) if featured_source.exists() else rows
+featured_rows=[next(r for r in featured_pool if r['title']==title) for title in featured_titles]
+featured_paths=[ROOT/'large'/r['category']/(Path(r['filename']).stem+'.jpg') for r in featured_rows]
 mark('cover','Cover')
 txt('ANNA PARFENENKOVA',M,738,10,color=ACCENT)
 para('An Archive\nof Works',M,700,500,38,leading=42)
 txt('AN ARTIST’S BOOK',M,587,9,color=MUTED)
-picture(cover,(M,116,W-2*M,433))
+picture_paths(featured_paths,(M,116,W-2*M,433))
 txt('Systems, perception and the unseen',M,77,15,'Italic')
 txt('aparfenen.art',M,49,9,color=MUTED)
 c.setFont('Sans',9);c.drawRightString(W-M,49,EDITION);c.showPage()
@@ -173,7 +194,7 @@ notes=[f'This artist’s book brings together the {len(rows)} publicly visible r
 'Titles, dates, media, dimensions, artwork notes and theme descriptions are transcribed from the artist’s gallery records. Missing media and dimensions are identified as unrecorded. Dates are catalog dates, not independently verified creation dates. The artist’s statement is reproduced from the website.',
 'The catalog preserves two separate records, “Overgeneralization” (June 2025) and “Soft Rift” (July 2025), that currently share the same source image. These have not been silently merged; the book therefore contains 344 records and 343 distinct image paths.',
 'Reproductions preserve the full image framing and proportions of the website’s large images. No retouching or invented details have been added. Color and apparent scale depend on the display or printer; the printed image size does not represent the physical size of the original.',
-'Cover: A Branch. Full caption and record appear in Fragile Systems.\nUS Letter format, 8.5 × 11 inches. Embedded typefaces. Linked contents, title index and PDF bookmarks.']
+'Cover: a nine-work field drawn from the website’s Featured selection, including botanical studies, flowers, and landscapes. Full captions and records appear in their respective sections.\nUS Letter format, 8.5 × 11 inches. Embedded typefaces. Linked contents, title index and PDF bookmarks.']
 y=622
 for p in notes:y-=para(p,M,y,493,10.5,leading=15)+18
 para('Anna Parfenenkova\naparfenen.art',M,y-3,490,13,leading=19)
